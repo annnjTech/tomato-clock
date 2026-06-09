@@ -9,7 +9,8 @@
 <body>
   <!-- Custom title bar -->
   <div id="title-bar">
-    <span id="title-label">🍅 番茄钟</span>
+    <div id="title-spacer"></div>
+    <span id="title-label">番茄钟</span>
     <button id="btn-close" title="关闭">✕</button>
   </div>
 
@@ -18,13 +19,31 @@
     <!-- State label -->
     <div id="state-label">FOCUS</div>
 
-    <!-- Timer display -->
-    <div id="timer">25:00</div>
-
-    <!-- Progress bar -->
-    <div id="progress-track">
-      <div id="progress-fill"></div>
+    <!-- Circular timer -->
+    <div id="ring-container">
+      <svg id="ring-svg" viewBox="0 0 200 200">
+        <!-- Background track -->
+        <circle id="ring-track"
+          cx="100" cy="100" r="88"
+          fill="none"
+          stroke="var(--surface)"
+          stroke-width="4" />
+        <!-- Progress arc -->
+        <circle id="ring-fill"
+          cx="100" cy="100" r="88"
+          fill="none"
+          stroke="var(--green)"
+          stroke-width="4"
+          stroke-linecap="round"
+          transform="rotate(-90 100 100)"
+          stroke-dasharray="552.92"
+          stroke-dashoffset="0" />
+      </svg>
+      <div id="timer">25:00</div>
     </div>
+
+    <!-- Session dots -->
+    <div id="session-dots"></div>
 
     <!-- Sub label -->
     <div id="sub-label">准备开始专注</div>

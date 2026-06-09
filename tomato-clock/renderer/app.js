@@ -3,17 +3,22 @@
 // === Constants ===
 const WORK_SECONDS = 25 * 60;   // 1500
 const BREAK_SECONDS = 5 * 60;   // 300
+const DOT_MAX = 8;
+const RING_RADIUS = 88;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~552.92
 
 // === State ===
 let state = 'idle';          // 'idle' | 'working' | 'paused' | 'break'
 let totalSeconds = WORK_SECONDS;
 let remainingSeconds = WORK_SECONDS;
+let completedSessions = 0;
 let timerInterval = null;
 
 // === DOM refs ===
 const elStateLabel   = document.getElementById('state-label');
 const elTimer        = document.getElementById('timer');
-const elProgress     = document.getElementById('progress-fill');
+const elRingFill     = document.getElementById('ring-fill');
+const elSessionDots  = document.getElementById('session-dots');
 const elSubLabel     = document.getElementById('sub-label');
 const elBtnPrimary   = document.getElementById('btn-primary');
 const elBtnSecondary = document.getElementById('btn-secondary');
@@ -27,13 +32,28 @@ function formatTime(seconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function minutesLeft(seconds) {
-  return Math.ceil(seconds / 60);
-}
-
 function progressPercent() {
   const elapsed = totalSeconds - remainingSeconds;
   return Math.min(100, (elapsed / totalSeconds) * 100);
+}
+
+// Offset so ring depletes as time passes
+function ringOffset() {
+  const pct = progressPercent();
+  return RING_CIRCUMFERENCE * (pct / 100);
+}
+
+function renderDots() {
+  const show = Math.min(completedSessions, DOT_MAX);
+  let html = '';
+  for (let i = 0; i < DOT_MAX; i++) {
+    if (i < show) {
+      html += '<span class="dot-filled">🍅</span>';
+    } else {
+      html += '<span class="dot-empty">🍅</span>';
+    }
+  }
+  elSessionDots.innerHTML = html;
 }
 
 // === Rendering ===
@@ -42,27 +62,33 @@ function render() {
   // Update timer display
   elTimer.textContent = formatTime(remainingSeconds);
 
-  // Update progress bar
-  elProgress.style.width = `${progressPercent()}%`;
+  // Update ring progress
+  elRingFill.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE);
+  elRingFill.setAttribute('stroke-dashoffset', ringOffset());
+
+  // Update session dots
+  renderDots();
 
   // Update UI by state
   switch (state) {
     case 'idle':
       elStateLabel.textContent = 'FOCUS';
       elTimer.style.color = 'var(--text)';
-      elProgress.style.background = 'var(--green)';
-      elSubLabel.textContent = '准备开始专注';
+      elRingFill.setAttribute('stroke', 'var(--green)');
+      elSubLabel.textContent = completedSessions > 0
+        ? `已完成 ${completedSessions} 个番茄`
+        : '准备开始专注';
       elBtnPrimary.textContent = '开始';
       elBtnPrimary.className = '';
-      elBtnSecondary.textContent = '重置';
-      elBtnSecondary.className = '';
+      elBtnSecondary.textContent = '';
+      elBtnSecondary.className = 'hidden';
       break;
 
     case 'working':
       elStateLabel.textContent = '🍅 专注中';
       elTimer.style.color = 'var(--text)';
-      elProgress.style.background = 'var(--green)';
-      elSubLabel.textContent = `还剩 ${minutesLeft(remainingSeconds)} 分钟`;
+      elRingFill.setAttribute('stroke', 'var(--green)');
+      elSubLabel.textContent = `第 ${completedSessions + 1} 轮 · 保持专注`;
       elBtnPrimary.textContent = '暂停';
       elBtnPrimary.className = 'pause-state';
       elBtnSecondary.textContent = '结束';
@@ -72,8 +98,8 @@ function render() {
     case 'paused':
       elStateLabel.textContent = '⏸ 已暂停';
       elTimer.style.color = 'var(--peach)';
-      elProgress.style.background = 'var(--peach)';
-      elSubLabel.textContent = '暂停中';
+      elRingFill.setAttribute('stroke', 'var(--peach)');
+      elSubLabel.textContent = '随时可以继续';
       elBtnPrimary.textContent = '继续';
       elBtnPrimary.className = '';
       elBtnSecondary.textContent = '结束';
@@ -83,8 +109,8 @@ function render() {
     case 'break':
       elStateLabel.textContent = '☕ 休息';
       elTimer.style.color = 'var(--text)';
-      elProgress.style.background = 'var(--yellow)';
-      elSubLabel.textContent = '休息一下';
+      elRingFill.setAttribute('stroke', 'var(--yellow)');
+      elSubLabel.textContent = '放松一下，你值得的';
       elBtnPrimary.textContent = '跳过休息';
       elBtnPrimary.className = '';
       elBtnSecondary.textContent = '';
@@ -121,7 +147,7 @@ function stopTimer() {
 
 function onTimerComplete() {
   if (state === 'working') {
-    // Work done → notify and switch to break
+    completedSessions++;
     window.electronAPI.showNotification('🍅 番茄钟', '工作完成！休息一下吧 ☕');
     state = 'break';
     totalSeconds = BREAK_SECONDS;
@@ -129,7 +155,6 @@ function onTimerComplete() {
     render();
     startTimer();
   } else if (state === 'break') {
-    // Break done → notify and switch to idle
     window.electronAPI.showNotification('🍅 番茄钟', '休息结束，开始新的番茄！🍅');
     state = 'idle';
     totalSeconds = WORK_SECONDS;
@@ -159,21 +184,18 @@ elBtnPrimary.addEventListener('click', () => {
       break;
 
     case 'working':
-      // Pause
       stopTimer();
       state = 'paused';
       render();
       break;
 
     case 'paused':
-      // Resume
       state = 'working';
       render();
       startTimer();
       break;
 
     case 'break':
-      // Skip break
       window.electronAPI.showNotification('🍅 番茄钟', '休息结束，开始新的番茄！🍅');
       goToIdle();
       break;
@@ -181,11 +203,8 @@ elBtnPrimary.addEventListener('click', () => {
 });
 
 elBtnSecondary.addEventListener('click', () => {
-  // Reset / End from any active state → idle
   goToIdle();
 });
-
-// === Close button ===
 
 elBtnClose.addEventListener('click', () => {
   if (window.electronAPI.closeWindow) {
