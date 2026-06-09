@@ -3,7 +3,6 @@
 // === Constants ===
 const WORK_SECONDS = 25 * 60;   // 1500
 const BREAK_SECONDS = 5 * 60;   // 300
-const DOT_MAX = 8;
 const RING_RADIUS = 88;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~552.92
 
@@ -11,14 +10,12 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~552.92
 let state = 'idle';          // 'idle' | 'working' | 'paused' | 'break'
 let totalSeconds = WORK_SECONDS;
 let remainingSeconds = WORK_SECONDS;
-let completedSessions = 0;
 let timerInterval = null;
 
 // === DOM refs ===
 const elStateLabel   = document.getElementById('state-label');
 const elTimer        = document.getElementById('timer');
 const elRingFill     = document.getElementById('ring-fill');
-const elSessionDots  = document.getElementById('session-dots');
 const elSubLabel     = document.getElementById('sub-label');
 const elBtnPrimary   = document.getElementById('btn-primary');
 const elBtnSecondary = document.getElementById('btn-secondary');
@@ -43,19 +40,6 @@ function ringOffset() {
   return RING_CIRCUMFERENCE * (pct / 100);
 }
 
-function renderDots() {
-  const show = Math.min(completedSessions, DOT_MAX);
-  let html = '';
-  for (let i = 0; i < DOT_MAX; i++) {
-    if (i < show) {
-      html += '<span class="dot-filled">🍅</span>';
-    } else {
-      html += '<span class="dot-empty">🍅</span>';
-    }
-  }
-  elSessionDots.innerHTML = html;
-}
-
 // === Rendering ===
 
 function render() {
@@ -66,18 +50,13 @@ function render() {
   elRingFill.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE);
   elRingFill.setAttribute('stroke-dashoffset', ringOffset());
 
-  // Update session dots
-  renderDots();
-
   // Update UI by state
   switch (state) {
     case 'idle':
       elStateLabel.textContent = 'FOCUS';
       elTimer.style.color = 'var(--text)';
       elRingFill.setAttribute('stroke', 'var(--green)');
-      elSubLabel.textContent = completedSessions > 0
-        ? `已完成 ${completedSessions} 个番茄`
-        : '准备开始专注';
+      elSubLabel.textContent = '准备开始专注';
       elBtnPrimary.textContent = '开始';
       elBtnPrimary.className = '';
       elBtnSecondary.textContent = '';
@@ -88,7 +67,7 @@ function render() {
       elStateLabel.textContent = '🍅 专注中';
       elTimer.style.color = 'var(--text)';
       elRingFill.setAttribute('stroke', 'var(--green)');
-      elSubLabel.textContent = `第 ${completedSessions + 1} 轮 · 保持专注`;
+      elSubLabel.textContent = '保持专注';
       elBtnPrimary.textContent = '暂停';
       elBtnPrimary.className = 'pause-state';
       elBtnSecondary.textContent = '结束';
@@ -110,7 +89,7 @@ function render() {
       elStateLabel.textContent = '☕ 休息';
       elTimer.style.color = 'var(--text)';
       elRingFill.setAttribute('stroke', 'var(--yellow)');
-      elSubLabel.textContent = '放松一下，你值得的';
+      elSubLabel.textContent = '放松一下';
       elBtnPrimary.textContent = '跳过休息';
       elBtnPrimary.className = '';
       elBtnSecondary.textContent = '';
@@ -147,7 +126,6 @@ function stopTimer() {
 
 function onTimerComplete() {
   if (state === 'working') {
-    completedSessions++;
     window.electronAPI.showNotification('🍅 番茄钟', '工作完成！休息一下吧 ☕');
     state = 'break';
     totalSeconds = BREAK_SECONDS;

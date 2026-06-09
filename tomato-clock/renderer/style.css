@@ -136,26 +136,6 @@ body {
   z-index: 1;
 }
 
-/* === Session Dots === */
-#session-dots {
-  font-size: 14px;
-  letter-spacing: 3px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.3s;
-}
-
-.dot-filled {
-  opacity: 1;
-}
-
-.dot-empty {
-  opacity: 0.12;
-  filter: grayscale(1);
-}
-
 /* === Sub Label === */
 #sub-label {
   font-size: 12px;
