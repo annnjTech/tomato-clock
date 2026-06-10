@@ -7,7 +7,7 @@ let mainWindow = null;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 320,
-    height: 380,
+    height: 400,
     resizable: false,
     maximizable: false,
     minimizable: false,

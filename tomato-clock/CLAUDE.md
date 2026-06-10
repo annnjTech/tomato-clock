@@ -24,7 +24,7 @@ assets/
   icon.png       — 512×512 app icon (generated via Pillow)
 ```
 
-**Window:** 320×380 frameless (`frame: false`, `titleBarStyle: 'hidden'`), non-resizable, Catppuccin Mocha `#1e1e2e` background.
+**Window:** 320×400 frameless (`frame: false`, `titleBarStyle: 'hidden'`), non-resizable, Catppuccin Mocha `#1e1e2e` background.
 
 **Title bar:** CSS grid `62px 1fr 36px` — the 62px column reserves space for macOS traffic lights (red/yellow/green). The title label is centered in the middle column. Close button (`✕`) in the right column. `-webkit-app-region: drag` on the bar, `no-drag` on the button.
 
@@ -33,17 +33,18 @@ assets/
 ## State Machine
 
 ```
-idle → working → paused → working → … → timer expires → break → idle
+idle → working → paused → working → … → timer expires → break/longBreak → idle
 ```
 
 - **idle:** WORK_SECONDS (25min) displayed, "开始" starts working
 - **working:** Timer counts down, "暂停" pauses, "结束" returns to idle
 - **paused:** Timer frozen, "继续" resumes, "结束" returns to idle
-- **break:** BREAK_SECONDS (5min) counts down, "跳过休息" returns to idle early
+- **break:** SHORT_BREAK_SECONDS (5min) — after 1st/2nd/3rd work session
+- **longBreak:** LONG_BREAK_SECONDS (15min) — after every 4th work session
 
-On timer expiry: working → break (notification, session counter increments), break → idle (notification).
+On timer expiry: working → break/longBreak (notification, session counter increments), break/longBreak → idle (notification).
 
-Session counter: `completedSessions` capped at 8 dots (🍅 emoji row). Overflow silently ignored.
+Session counter: `completedSessions` tracks internally for long-break scheduling (every `LONG_BREAK_INTERVAL=4`). Not displayed in UI.
 
 ## SVG Circular Progress Ring
 
@@ -53,7 +54,7 @@ Radius 88, circumference ~552.92. The fill ring is rotated `-90°` so depletion 
 ringOffset() = RING_CIRCUMFERENCE * (elapsed / total)
 ```
 
-The CSS transition is `stroke-dashoffset 1s linear` — the smooth countdown animation. Ring stroke color changes by state: green (idle/working), peach (paused), yellow (break).
+The CSS transition is `stroke-dashoffset 1s linear` — the smooth countdown animation. Ring stroke color changes by state: green (idle/working), peach (paused), yellow (short break), blue (long break).
 
 ## Layout Stability Rules
 
@@ -62,8 +63,8 @@ The CSS transition is `stroke-dashoffset 1s linear` — the smooth countdown ani
 | Element | Height |
 |---------|--------|
 | `#state-label` | 18px |
+| `#session-info` | 18px (round label + info icon + tooltip) |
 | `#ring-container` | 188px (180 + 4+4 margin) |
-| `#session-dots` | 22px |
 | `#sub-label` | 18px + `white-space: nowrap` |
 | `#btn-row` | 33px |
 
